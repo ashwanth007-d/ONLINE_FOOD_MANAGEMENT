@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String          @id @default(cuid())
+  email        String          @unique
+  name         String
+  passwordHash String?
+  avatar       String?
+  googleId     String?         @unique
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  inventory    InventoryItem[]
+  mealPlans    MealPlanEntry[]
+  groceryItems GroceryItem[]
+  refreshTokens RefreshToken[]
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model InventoryItem {
+  id                String   @id @default(cuid())
+  name              String
+  category          String
+  quantity          Float
+  unit              String
+  expiryDate        DateTime
+  location          String   @default("Fridge")
+  image             String?
+  lowStockThreshold Float    @default(1)
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([userId])
+  @@index([expiryDate])
+}
+
+model Recipe {
+  id          String          @id @default(cuid())
+  title       String
+  description String
+  image       String
+  prepTime    Int
+  cookTime    Int
+  servings    Int
+  calories    Int
+  protein     Float
+  carbs       Float
+  fat         Float
+  tags        String[]
+  ingredients String[]
+  steps       String[]
+  difficulty  String          @default("easy")
+  mealPlans   MealPlanEntry[]
+  createdAt   DateTime        @default(now())
+}
+
+model MealPlanEntry {
+  id       String @id @default(cuid())
+  day      String
+  mealType String
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipeId String
+  recipe   Recipe @relation(fields: [recipeId], references: [id])
+
+  @@index([userId])
+}
+
+model GroceryItem {
+  id           String  @id @default(cuid())
+  name         String
+  quantity     String
+  category     String
+  checked      Boolean @default(false)
+  fromMealPlan Boolean @default(false)
+  fromLowStock Boolean @default(false)
+  userId       String
+  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
